@@ -101,7 +101,7 @@ public static class HttpContextExtension
     {
         foreach (string? value in values)
         {
-            if (string.IsNullOrWhiteSpace(value))
+            if (string.IsNullOrEmpty(value))
                 continue;
 
             ReadOnlySpan<char> candidate = value.AsSpan();
@@ -116,7 +116,7 @@ public static class HttpContextExtension
 
             candidate = candidate.Trim();
 
-            if (IPAddress.TryParse(candidate, out IPAddress? address))
+            if (!candidate.IsEmpty && IPAddress.TryParse(candidate, out IPAddress? address))
                 return address.ToString();
         }
 
