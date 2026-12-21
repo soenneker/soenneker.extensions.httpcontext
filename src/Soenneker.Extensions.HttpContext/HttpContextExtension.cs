@@ -117,9 +117,22 @@ public static class HttpContextExtension
             candidate = candidate.Trim();
 
             if (!candidate.IsEmpty && IPAddress.TryParse(candidate, out IPAddress? address))
+            {
+                if (candidate.Length == value.Length && address.AddressFamily == System.Net.Sockets.AddressFamily.InterNetwork)
+                    return FormatIPv4(address, value);
+
                 return address.ToString();
+            }
         }
 
         return null;
+    }
+
+    private static string FormatIPv4(IPAddress address, string original)
+    {
+        Span<char> buffer = stackalloc char[15];
+        address.TryFormat(buffer, out int written);
+        ReadOnlySpan<char> formatted = buffer[..written];
+        return formatted.SequenceEqual(original) ? original : formatted.ToString();
     }
 }

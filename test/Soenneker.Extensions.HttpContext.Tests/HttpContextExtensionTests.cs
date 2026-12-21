@@ -39,4 +39,18 @@ public class HttpContextExtensionTests : UnitTest
 
         await Assert.That(context.GetRequestIp()).IsEqualTo("203.0.113.10");
     }
+
+    [Test]
+    public void Request_ip_normalizes_short_forms_and_trims_forwarded_addresses()
+    {
+        var context = new DefaultHttpContext();
+        context.Request.Headers["CF-Connecting-IP"] = "127.1";
+        if (context.GetRequestIp() != "127.0.0.1")
+            throw new System.InvalidOperationException();
+
+        context.Request.Headers.Remove("CF-Connecting-IP");
+        context.Request.Headers["X-Forwarded-For"] = " 192.0.2.1 , 192.0.2.2";
+        if (context.GetRequestIp() != "192.0.2.1")
+            throw new System.InvalidOperationException();
+    }
 }
