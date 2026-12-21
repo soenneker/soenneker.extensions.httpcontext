@@ -116,6 +116,9 @@ public static class HttpContextExtension
 
             candidate = candidate.Trim();
 
+            if (IsCanonicalIPv4(candidate))
+                return candidate.Length == value.Length ? value : candidate.ToString();
+
             if (!candidate.IsEmpty && IPAddress.TryParse(candidate, out IPAddress? address))
             {
                 if (candidate.Length == value.Length && address.AddressFamily == System.Net.Sockets.AddressFamily.InterNetwork)
@@ -126,6 +129,36 @@ public static class HttpContextExtension
         }
 
         return null;
+    }
+
+    // Only bypass IPAddress when the input is already in canonical dotted decimal form.
+    private static bool IsCanonicalIPv4(ReadOnlySpan<char> value)
+    {
+        if (value.Length is < 7 or > 15)
+            return false;
+
+        int dots = 0;
+        int octet = -1;
+        foreach (char c in value)
+        {
+            if (c == '.')
+            {
+                if (octet < 0 || ++dots > 3)
+                    return false;
+
+                octet = -1;
+                continue;
+            }
+
+            if (!char.IsAsciiDigit(c) || octet == 0)
+                return false;
+
+            octet = octet < 0 ? c - '0' : octet * 10 + (c - '0');
+            if (octet > 255)
+                return false;
+        }
+
+        return dots == 3 && octet >= 0;
     }
 
     private static string FormatIPv4(IPAddress address, string original)

@@ -53,4 +53,18 @@ public class HttpContextExtensionTests : UnitTest
         if (context.GetRequestIp() != "192.0.2.1")
             throw new System.InvalidOperationException();
     }
+
+    [Test]
+    public async System.Threading.Tasks.Task Forwarded_addresses_match_runtime_normalization()
+    {
+        var context = new DefaultHttpContext();
+        context.Connection.RemoteIpAddress = IPAddress.Loopback;
+        foreach (string input in new[] { "0.0.0.0", "255.255.255.255", "256.1.1.1", "000.0.0.0", "010.0.0.1",
+                                         "0x7f.0.0.1", "1.2..4", "127.1", "127.0.0.1.", "2001:db8::1" })
+        {
+            context.Request.Headers["X-Forwarded-For"] = " " + input + ", 192.0.2.1";
+            string expected = IPAddress.TryParse(input, out var ip) ? ip.ToString() : "127.0.0.1";
+            await Assert.That(context.GetRequestIp()).IsEqualTo(expected);
+        }
+    }
 }
